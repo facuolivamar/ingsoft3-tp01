@@ -85,6 +85,33 @@ El navegador nunca le habla directo al backend: le pega a `/api` en su mismo ori
 reenvía a `http://backend:8000`. `backend` es el nombre del servicio en Compose, y lo resuelve
 el DNS de la red interna — por eso no hay ninguna dirección IP en el código.
 
+## Entornos QA y PROD (plan C, en la notebook)
+
+QA y PROD no tienen URL pública: son dos proyectos de Docker Compose en la notebook, y los
+despliega el pipeline a través del *self-hosted runner* `notebook-facu`. Para que existan tienen que
+estar andando Docker Desktop y el runner.
+
+| Entorno | Front | API | Compose |
+|---|---|---|---|
+| QA | http://localhost:8081 | http://localhost:8001 | `compose.qa.yml` |
+| PROD | http://localhost:8082 | http://localhost:8002 | `compose.prod.yml` |
+| preprod (TP8, nace con Terraform) | http://localhost:8083 | http://localhost:8003 | `infra/` |
+
+Para levantar todo después de apagar la notebook:
+
+1. Abrir Docker Desktop.
+2. Correr el runner: `C:\actions-runner\run.cmd` (queda bien cuando dice «Listening for Jobs»).
+3. Volver a arrancar los contenedores que ya estaban desplegados (es la misma versión, no es un
+   deploy nuevo): primero las bases, después el resto.
+
+   ```bash
+   docker start salas-qa-db-1 salas-prod-db-1
+   docker start salas-qa-backend-1 salas-prod-backend-1 salas-qa-frontend-1 salas-prod-frontend-1
+   ```
+
+Cualquier versión nueva llega a QA y a PROD **sólo por el pipeline**: merge a `main` → QA →
+integración → e2e → aprobación → PROD.
+
 ## Verificación automática
 
 Cada Pull Request hacia `main` y cada push a `main` construyen las dos imágenes con los
